@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>progress-store</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 0;
+      overflow: hidden;
+      background: transparent;
+    }
+  </style>
+</head>
+<body>
+<script>
+  (function () {
+    "use strict";
+
+    var STORAGE_KEY = "exam_trainer_progress_v1";
+    var lastNonce = null;
+
+    function send(type, payload) {
+      var message = { isStreamlitMessage: true, type: type };
+      if (payload) {
+        Object.keys(payload).forEach(function (key) {
+          message[key] = payload[key];
+        });
+      }
+      window.parent.postMessage(message, "*");
+    }
+
+    function loadRaw() {
+      // Access errors (privacy mode, disabled storage) are different from corrupt JSON.
+      var raw;
+      try {
+        raw = window.localStorage.getItem(STORAGE_KEY);
+      } catch (err) {
+        return { available: false, data: null, error: String(err && err.message || err) };
+      }
+      if (raw === null || raw === undefined || raw === "") {
+        return { available: true, data: null };
+      }
+      try {
+        return { available: true, data: JSON.parse(raw) };
+      } catch (err) {
+        // Storage works, but old data is unreadable: treat as empty progress.
+        return { available: true, data: null };
+      }
+    }
+
+    function saveRaw(payload) {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        return { ok: true, error: null };
+      } catch (err) {
+        return { ok: false, error: String(err && err.message || err) };
+      }
+    }
+
+    function handleRender(args) {
+      var nonce = args && args.nonce ? String(args.nonce) : null;
+      if (!nonce || nonce === lastNonce) {
+        return;
+      }
+      lastNonce = nonce;
+
+      var result;
+      if (args.action === "save") {
+        var saved = saveRaw(args.payload);
+        result = {
+          action: "save",
+          nonce: nonce,
+          ok: saved.ok,
+          error: saved.error
+        };
+      } else {
+        var loaded = loadRaw();
+        result = {
+          action: "load",
+          nonce: nonce,
+          ok: loaded.available,
+          data: loaded.data,
+          error: loaded.error || null
+        };
+      }
+      send("streamlit:setComponentValue", { value: result, dataType: "json" });
+      send("streamlit:setFrameHeight", { height: 0 });
+    }
+
+    window.addEventListener("message", function (event) {
+      var data = event.data;
+      if (!data || typeof data !== "object") {
+        return;
+      }
+      if (data.type === "streamlit:render") {
+        handleRender(data.args || {});
+      }
+    });
+
+    send("streamlit:componentReady", { apiVersion: 1 });
+    send("streamlit:setFrameHeight", { height: 0 });
+  })();
+</script>
+</body>
+</html>

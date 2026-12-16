@@ -1,0 +1,446 @@
+[
+  {
+    "id": "eng-01",
+    "subject": "English",
+    "section": "Science",
+    "question": "What is science? What does science consist of, according to the text?",
+    "reference_answer": "Science is the study of the world. According to the text, science consists of watching, listening, observing and recording. Anyone can have an idea about how nature works. But a scientist tests this idea in the real world.",
+    "book_context": "Unit 1, Text 1 (What is science?): Science consists of studying the world by watching, listening, observing, and recording. A scientist tests an idea in the real world.",
+    "keywords": [
+      "science studies the world",
+      "watching, listening, observing, recording",
+      "scientists test ideas in the real world"
+    ]
+  },
+  {
+    "id": "eng-02",
+    "subject": "English",
+    "section": "Science",
+    "question": "Scientific ideas and their differences.",
+    "reference_answer": "A hypothesis is an idea that predicts how the world works. A theory is a hypothesis that correctly predicts how something will behave. A theory also explains all the facts and evidence we have found. So a hypothesis is not proved yet, and a theory is supported by evidence.",
+    "book_context": "Unit 1, Text 1: An idea that predicts how the world works is a hypothesis. An idea that correctly predicts how something will behave, or explains all the facts/evidence found, is called a theory.",
+    "keywords": [
+      "hypothesis = idea that predicts how the world works",
+      "hypothesis is not yet proved",
+      "theory correctly predicts behaviour",
+      "theory explains all facts/evidence",
+      "theory is supported by evidence"
+    ]
+  },
+  {
+    "id": "eng-03",
+    "subject": "English",
+    "section": "Science",
+    "question": "When is an idea or hypothesis called a theory?",
+    "reference_answer": "An idea or hypothesis is called a theory when it correctly predicts how something will behave. We also call it a theory when it explains all the facts, or evidence, that we have found. For example, Darwin's theory of evolution explains how species developed over time.",
+    "book_context": "Unit 1, Text 1: A hypothesis that correctly predicts how something will behave and explains all the facts/evidence found is called a theory.",
+    "keywords": [
+      "correctly predicts how something behaves",
+      "explains all facts/evidence found",
+      "an idea becomes a theory only when supported"
+    ]
+  },
+  {
+    "id": "eng-04",
+    "subject": "English",
+    "section": "Science",
+    "question": "What are the main scientific methods of studying the world?",
+    "reference_answer": "Scientists study the world by watching, listening, observing, recording, and testing ideas in the real world. The scientific method usually means a series of particular steps that scientists follow to discover how nature works; scientists make observations and do experiments. But science does not always follow these steps: sometimes observations come before the idea or theory, and sometimes science happens mostly inside a scientist's head, as with Einstein's theories.",
+    "book_context": "Unit 1, Text 1: Scientific method usually means a series of particular steps. Observations may come before the idea, and sometimes science happens mostly inside a scientist's head (Einstein).",
+    "keywords": [
+      "scientific method = series of particular steps",
+      "watching, listening, observing, recording",
+      "making observations and doing experiments",
+      "science is not always linear",
+      "observations may come first; ideas may start in a scientist's head"
+    ]
+  },
+  {
+    "id": "eng-05",
+    "subject": "English",
+    "section": "Science",
+    "question": "List different fields of science. Give examples.",
+    "reference_answer": "Science is grouped into four fields: natural, social, formal and applied science. Natural science includes biology and physics. Social science includes psychology and anthropology. Formal science includes logic and mathematics, and applied science includes engineering, robotics and medicine.",
+    "book_context": "Unit 1, Text 2 (Fields of science): natural, social, formal, and applied science, with examples.",
+    "keywords": [
+      "four fields: natural, social, formal, applied",
+      "natural: biology/physics",
+      "social: psychology/anthropology",
+      "formal: logic/mathematics",
+      "applied: engineering/robotics/medicine"
+    ]
+  },
+  {
+    "id": "eng-06",
+    "subject": "English",
+    "section": "Science",
+    "question": "What does natural (social, formal, applied) science study?",
+    "reference_answer": "Natural science studies living organisms and the material universe. Social science studies society and people. Formal science studies logic and mathematics. Applied science uses existing scientific knowledge to develop new applications.",
+    "book_context": "Unit 1, Text 2: definitions of natural, social, formal, and applied science.",
+    "keywords": [
+      "natural: living organisms and the material universe",
+      "social: society and people",
+      "formal: logic and mathematics",
+      "applied: uses existing knowledge for new applications"
+    ]
+  },
+  {
+    "id": "eng-07",
+    "subject": "English",
+    "section": "Science",
+    "question": "What are natural science and social science collectively called, and what four things must their theories be based on?",
+    "reference_answer": "Both natural science and social science are called empirical sciences. Their theories must be based on four things: scientific research, observable phenomena, reproducibility of results and peer review.",
+    "book_context": "Unit 1, Text 2: Both natural and social science are known as empirical sciences; their theories must be based on scientific research, observable phenomena, reproducibility of results, and peer review.",
+    "keywords": [
+      "empirical sciences",
+      "scientific research",
+      "observable phenomena",
+      "reproducibility of results",
+      "peer review"
+    ]
+  },
+  {
+    "id": "eng-08",
+    "subject": "English",
+    "section": "Science",
+    "question": "What are the principles of science?",
+    "reference_answer": "The seven principles of science are: (1) universal open access — everyone should have open access to scientific records to read and copy; (2) open licensing — scientific works should have open licenses that respect the author's copyright; (3) peer review — research needs careful and constant review by other scientists; (4) supporting metadata — data and evidence should be visible to the public and scientists; (5) access by future generations — important data should be preserved for future generations; (6) respecting traditions — scientists should follow the specific traditions of their discipline; (7) creating opportunities — scientists should give other people chances to solve new scientific questions.",
+    "book_context": "Unit 1, Exercise 4: Seven principles of science — universal open access, open licensing, peer review, supporting metadata, access by future generations, respecting traditions, creating opportunities.",
+    "keywords": [
+      "names the seven principles",
+      "open access / open licensing / peer review",
+      "supporting metadata / access by future generations",
+      "respecting traditions / creating opportunities",
+      "brief meaning of at least some principles"
+    ]
+  },
+  {
+    "id": "eng-09",
+    "subject": "English",
+    "section": "Science",
+    "question": "What is the difference between scientist and inventor?",
+    "reference_answer": "A scientist studies nature and makes theories and discoveries about how nature works, using scientific methods. An inventor takes the laws and theories of science and puts them to practical use. Many people are both. For example, Isaac Newton was a scientist when he wrote about gravity, and an inventor when he made the first reflecting telescope.",
+    "book_context": "Unit 1, Text 5 (Scientists and inventors): a scientist studies nature and makes theories/discoveries using scientific methods; an inventor puts science to practical use. Newton is an example of both.",
+    "keywords": [
+      "scientist studies nature and makes theories/discoveries",
+      "scientist uses scientific methods",
+      "inventor puts science to practical use",
+      "many people are both (Newton example)"
+    ]
+  },
+  {
+    "id": "eng-10",
+    "subject": "English",
+    "section": "Science",
+    "question": "What is the aim of science, and how do scientists find out new facts?",
+    "reference_answer": "The aim of science is to discover new facts about the world. Scientists find out new facts by making observations, or by doing experiments. For example, astronomers use a telescope, and chemists do experiments in a laboratory.",
+    "book_context": "Unit 1, Exercise 9: The aim of science is to discover new facts; scientists make observations or do experiments (telescope, laboratory).",
+    "keywords": [
+      "aim = discover new facts about the world",
+      "by making observations",
+      "by doing experiments"
+    ]
+  },
+  {
+    "id": "eng-11",
+    "subject": "English",
+    "section": "Science",
+    "question": "What should scientists conclude if results keep weakening a theory, and what should they conclude if results keep supporting it?",
+    "reference_answer": "If scientists keep getting results that weaken a theory, they should accept that the theory is incorrect. But if they keep getting results that support a theory, they should accept that the theory is correct.",
+    "book_context": "Unit 1, Exercise 9: Results may sustain or undermine a theory; if a theory is repeatedly weakened, it is incorrect; if repeatedly supported, it is correct.",
+    "keywords": [
+      "weakening results -> accept theory is incorrect",
+      "supporting results -> accept theory is correct"
+    ]
+  },
+  {
+    "id": "eng-12",
+    "subject": "English",
+    "section": "Science",
+    "question": "Explain the way science works.",
+    "reference_answer": "Scientists who find new evidence publish their results in a scientific journal. The results are accepted as valid only if other scientists can repeat the observation or experiment. Then they must get the same results. This is how science works.",
+    "book_context": "Unit 1, Exercise 9: Scientists publish new evidence in a scientific journal; results are valid only if others repeat the observation/experiment and get the same results.",
+    "keywords": [
+      "publish results in a scientific journal",
+      "other scientists must repeat the observation/experiment",
+      "they must get the same results",
+      "results accepted as valid only then"
+    ]
+  },
+  {
+    "id": "eng-13",
+    "subject": "English",
+    "section": "Science",
+    "question": "List some major breakthroughs in recent years.",
+    "reference_answer": "There are many recent breakthroughs. For example, NASA's DART spacecraft hit an asteroid to knock it off its orbit. Scientists found covert consciousness in coma patients, and lab-grown brain cells learned to play Pong. Also, a 30,000-year-old baby mammoth was found in Canada.",
+    "book_context": "Unit 1, Text 10: The 10 Most 'OMG' Science Discoveries of 2022 (DART, covert consciousness, Pong, baby mammoth, Greenland, footprints, crabs, etc.).",
+    "keywords": [
+      "at least two accurate breakthroughs from the reference",
+      "breakthroughs are recent scientific discoveries",
+      "each example is described accurately"
+    ]
+  },
+  {
+    "id": "eng-14",
+    "subject": "English",
+    "section": "Physics",
+    "question": "What does physics study? How old is the science of physics?",
+    "reference_answer": "Physics studies the fundamental principles of the Universe. It is the foundation of other sciences like astronomy, biology, chemistry and geology. Physics became an independent science in the 17th century, but its origins date back to the deepest antiquity.",
+    "book_context": "Unit 2, Text 4 (and Text 1): Physics is concerned with the fundamental principles of the Universe and is the foundation of astronomy, biology, chemistry, and geology. Independent science since the 17th century; origins in deepest antiquity.",
+    "keywords": [
+      "physics studies fundamental principles of the Universe",
+      "foundation of other sciences",
+      "independent science in the 17th century",
+      "origins in deepest antiquity"
+    ]
+  },
+  {
+    "id": "eng-15",
+    "subject": "English",
+    "section": "Physics",
+    "question": "What does the word “physics” derive from, and what did Aristotle consider the key to discovering the laws controlling natural phenomena?",
+    "reference_answer": "The word physics comes from the Greek word phusis, which means nature. In the classical period in Greece, Aristotle revealed the importance of observation. He considered observation the key to discovering the laws that control natural phenomena.",
+    "book_context": "Unit 2, Text 1: physics < Greek phusis (nature); Aristotle revealed the importance of observation and considered it the key to discovering the laws controlling natural phenomena.",
+    "keywords": [
+      "phusis = nature",
+      "Aristotle: observation",
+      "observation is the key to discovering laws controlling natural phenomena"
+    ]
+  },
+  {
+    "id": "eng-16",
+    "subject": "English",
+    "section": "Physics",
+    "question": "What were Archimedes’ best-known achievements?",
+    "reference_answer": "Archimedes was a great mathematician and inventor from Alexandria. He developed the principles of equilibrium states and the centers of gravity. His best-known achievement was the «Eureka» moment, when he discovered the principle of buoyancy.",
+    "book_context": "Unit 2, Text 1: Archimedes developed the principles of equilibrium states and the centers of gravity; his best-known achievement was the 'Eureka' moment (principle of buoyancy).",
+    "keywords": [
+      "great mathematician and inventor",
+      "principles of equilibrium states and centers of gravity",
+      "principle of buoyancy / Eureka"
+    ]
+  },
+  {
+    "id": "eng-17",
+    "subject": "English",
+    "section": "Physics",
+    "question": "How did the work of Eastern scholars from India, Egypt, and China influence Europe?",
+    "reference_answer": "Eastern scholars from India, Egypt, and China used calculations to predict the movement of the Sun and to build machines. There were studies of planetary motion by Indian astronomers, theories of light from Buddhist and Persian thinkers, and the work of the Persian philosopher Nasir al-Din al-Tusi on the planetary system. Their work reached Europe in the 12th and 13th centuries and helped push Europe into a scientific revolution.",
+    "book_context": "Unit 2, Text 1: Eastern scholars from India, Egypt, and China; studies of planetary motion, theories of light, and Nasir al-Din al-Tusi's work on the planetary system; their work reached Europe in the 12th and 13th centuries.",
+    "keywords": [
+      "scholars from India, Egypt, and China",
+      "calculations to predict the Sun / build machines",
+      "planetary motion, theories of light, al-Tusi",
+      "reached Europe in the 12th–13th centuries",
+      "pushed Europe into a scientific revolution"
+    ]
+  },
+  {
+    "id": "eng-18",
+    "subject": "English",
+    "section": "Physics",
+    "question": "What did Nicolaus Copernicus claim, and what did Johannes Kepler conclude about planetary orbits?",
+    "reference_answer": "Nicolaus Copernicus introduced the heliocentric system and claimed that the planets move around the Sun. Later Johannes Kepler concluded that the planets follow not circular but elliptical orbits. He also formulated three laws of planetary motion.",
+    "book_context": "Unit 2, Text 1: Copernicus introduced the heliocentric system; Kepler concluded that planets follow elliptical (not circular) orbits and formulated three laws of planetary motion.",
+    "keywords": [
+      "Copernicus: heliocentric system / planets move around the Sun",
+      "Kepler: elliptical, not circular orbits",
+      "three laws of planetary motion"
+    ]
+  },
+  {
+    "id": "eng-19",
+    "subject": "English",
+    "section": "Physics",
+    "question": "How discoveries in electricity and radiation made by Faraday, Maxwell, Hertz, Roentgen, and the Curies contributed to further developments in physics?",
+    "reference_answer": "Michael Faraday discovered electromagnetic induction. James Maxwell expressed Faraday's ideas in mathematical form and showed that light is electromagnetic radiation. In proving Maxwell's equations, Heinrich Hertz discovered radio waves, and Wilhelm Roentgen discovered X-rays. Pierre and Marie Curie's work on radioactivity led to the development of nuclear physics. Maxwell's work was also the starting point for Einstein's theory of relativity.",
+    "book_context": "Unit 2, Text 1: Faraday — electromagnetic induction; Maxwell — mathematical form, light as electromagnetic radiation; Hertz — radio waves; Roentgen — X-rays; the Curies — radioactivity and nuclear physics.",
+    "keywords": [
+      "Faraday: electromagnetic induction",
+      "Maxwell: mathematical form; light = electromagnetic radiation",
+      "Hertz: radio waves",
+      "Roentgen: X-rays",
+      "Curies: radioactivity -> nuclear physics",
+      "Maxwell -> starting point for Einstein's relativity (bonus)"
+    ]
+  },
+  {
+    "id": "eng-20",
+    "subject": "English",
+    "section": "Physics",
+    "question": "What did Max Planck propose about energy, and what field of physics did this result in?",
+    "reference_answer": "Max Planck proposed that energy is radiated in very minute and discrete quantized amounts, or packets. It is not a continuous wave. This resulted in the field of quantum mechanics.",
+    "book_context": "Unit 2, Text 1: Planck proposed that energy is radiated in minute, discrete quantized amounts (packets), not in a continuous wave; this led to quantum mechanics.",
+    "keywords": [
+      "energy is radiated in discrete quantized packets",
+      "not a continuous wave",
+      "led to quantum mechanics"
+    ]
+  },
+  {
+    "id": "eng-21",
+    "subject": "English",
+    "section": "Physics",
+    "question": "Name the two main parts physics divides into and what do they deal with.",
+    "reference_answer": "Physics is divided into two main parts: Classical Physics and Modern Physics. Classical physics is physics up to 1900 AD, and it deals with the laws of motion and gravitation. Modern physics is centered around the two theories of relativity and quantum mechanics.",
+    "book_context": "Unit 2, Text 4: Physics is divided into Classical Physics (up to 1900 AD; laws of motion and gravitation) and Modern Physics (relativity and quantum mechanics).",
+    "keywords": [
+      "two parts: Classical and Modern Physics",
+      "classical: up to 1900 AD; laws of motion and gravitation",
+      "modern: relativity and quantum mechanics"
+    ]
+  },
+  {
+    "id": "eng-22",
+    "subject": "English",
+    "section": "Physics",
+    "question": "What are the main branches of physics? What do they deal with?",
+    "reference_answer": "The main branches are: classical mechanics — the motion of objects that are large relative to atoms and move much slower than light; electrodynamics — electric and magnetic phenomena associated with charged and magnetic bodies; optics — the behavior of light and its interaction with materials; thermodynamics — heat, work, temperature, and the statistical behavior of systems with many particles; relativity — motion at any speed, even close to the speed of light; quantum mechanics — theories connecting the behavior of matter at the submicroscopic level to macroscopic observations.",
+    "book_context": "Unit 2, Text 4, Exercise 15 (matching table): classical mechanics, electrodynamics, optics, thermodynamics, relativity, quantum mechanics and their areas.",
+    "keywords": [
+      "six branches named",
+      "classical mechanics: large objects, slow speeds",
+      "electrodynamics: electric and magnetic phenomena",
+      "optics: light and its interaction with materials",
+      "thermodynamics: heat, work, temperature",
+      "relativity: motion up to light speed",
+      "quantum mechanics: submicroscopic to macroscopic"
+    ]
+  },
+  {
+    "id": "eng-23",
+    "subject": "English",
+    "section": "Physics",
+    "question": "Why was the late 19th century a transition to modern physics?",
+    "reference_answer": "At the end of the 19th century, Maxwell's theory of the electromagnetic field challenged Newtonian physics. Classical physics faced limitations and serious crises that could not be solved with the laws of that time. Discoveries made after 1895 laid the foundation of modern physics.",
+    "book_context": "Unit 2, Text 6: Maxwell's theory of the electromagnetic field challenged Newtonian physics; classical physics faced limitations and crises; transition to modern physics based on discoveries after 1895.",
+    "keywords": [
+      "Maxwell's electromagnetic field theory challenged Newtonian physics",
+      "classical physics faced limitations and serious crises",
+      "transition to modern physics",
+      "discoveries after 1895; relativity and quantum theory laid the foundation"
+    ]
+  },
+  {
+    "id": "eng-24",
+    "subject": "English",
+    "section": "Physics",
+    "question": "Give a brief description of development physics from classical to modern.",
+    "reference_answer": "Before the early 17th century, there was a long period of accumulating physical knowledge. Physics as a science originates from Galileo, the founder of exact natural science. Newton then developed the first physical picture of the world as a complete system of mechanics. Classical physics lasted about two centuries, but at the end of the 19th century Maxwell's theory challenged Newtonian physics and classical physics faced serious crises. In 1905 Einstein introduced the special theory of relativity, and Planck introduced the quantum theory; these laid the foundation of modern physics.",
+    "book_context": "Unit 2, Text 6 and Revision: accumulation of knowledge; Galileo; Newton's complete system of mechanics; late 19th-century crisis; 1905 special relativity (Einstein) and quantum theory (Planck).",
+    "keywords": [
+      "long period of accumulating physical knowledge",
+      "Galileo = founder of exact natural science",
+      "Newton = complete system of mechanics",
+      "late 19th century: Maxwell's challenge and crisis of classical physics",
+      "1905 Einstein special relativity; Planck quantum theory",
+      "laid the foundation of modern physics"
+    ]
+  },
+  {
+    "id": "eng-25",
+    "subject": "English",
+    "section": "Physics",
+    "question": "What are the main discoveries of the 20th century physics?",
+    "reference_answer": "The main discoveries of the 20th century were uranium fission, the theory of superconductivity, the transistor and the laser. The silicon chip triggered the computer revolution. Lasers based on semiconductor heterojunctions became the heart of fiber-optic communication.",
+    "book_context": "Unit 2, Text 7 (Physics in the 20th century): uranium fission, semiconductor physics, laser, superconductivity, transistor, silicon chip, heterojunction lasers and fiber-optic communication.",
+    "keywords": [
+      "uranium fission",
+      "theory of superconductivity",
+      "transistor",
+      "laser",
+      "silicon chip -> computer revolution",
+      "semiconductor heterojunction lasers -> fiber-optic communication"
+    ]
+  },
+  {
+    "id": "eng-26",
+    "subject": "English",
+    "section": "Physics",
+    "question": "What is the link between physics, technology and society?",
+    "reference_answer": "Technology is deeply rooted in physics, and physics shapes technology and society. For example, thermodynamics grew out of the need to improve steam engines, which kick-started the age of industrialization. Telephones and televisions operate on the principles of electromagnetic waves. In medicine, X-rays are used to find fractures in the body. Other examples from the text: GPS uses relativity, PET scans use particle physics, and nuclear medicine uses radioactive elements for treatment.",
+    "book_context": "Unit 2, Text 8 (Link between technology and physics): physics is deeply rooted in technology; steam engines/thermodynamics, electromagnetic waves, X-rays, and other examples.",
+    "keywords": [
+      "physics is deeply rooted in technology and society",
+      "steam engines / thermodynamics -> industrialization",
+      "telephones and TV -> electromagnetic waves",
+      "X-rays -> medicine",
+      "other accurate examples from the text"
+    ]
+  },
+  {
+    "id": "eng-27",
+    "subject": "English",
+    "section": "Physics",
+    "question": "The definition of cosmology.",
+    "reference_answer": "Cosmology is the study of the universe as a whole. It includes theories about its origin, evolution, large-scale structure and future. For example, the Big Bang theory describes how the universe began.",
+    "book_context": "Unit 2, Text 9: Cosmology is the study of the universe as a whole, including theories about its origin, evolution, large-scale structure, and future.",
+    "keywords": [
+      "cosmology = study of the universe as a whole",
+      "origin, evolution, large-scale structure, future",
+      "example: the Big Bang theory"
+    ]
+  },
+  {
+    "id": "eng-28",
+    "subject": "English",
+    "section": "Physics",
+    "question": "What did S. Hawking mathematically prove?",
+    "reference_answer": "Stephen Hawking mathematically proved that black holes originate when stars collapse under their own gravitational force. His work also made it possible to understand the universe's evolution and what makes up the universe.",
+    "book_context": "Unit 2, The Big Bang Theory: Stephen Hawking mathematically proved that black holes originate when stars collapse under their own gravitational force.",
+    "keywords": [
+      "Hawking mathematically proved that black holes originate when stars collapse under their own gravitational force"
+    ]
+  },
+  {
+    "id": "eng-29",
+    "subject": "English",
+    "section": "Physics",
+    "question": "What were the first building blocks of matter formed as the universe cooled?",
+    "reference_answer": "In the first moments after the Big Bang, the universe was extremely hot and dense. As the universe cooled, conditions became just right to give rise to the building blocks of matter — the quarks and electrons. A few millionths of a second later, quarks aggregated to produce protons and neutrons. Within minutes, these protons and neutrons combined into nuclei.",
+    "book_context": "Unit 2, The Big Bang Theory: hot, dense early universe; quarks and electrons; quarks aggregated into protons and neutrons; within minutes these combined into nuclei.",
+    "keywords": [
+      "universe was hot and dense",
+      "first building blocks: quarks and electrons",
+      "quarks -> protons and neutrons",
+      "protons and neutrons -> nuclei within minutes"
+    ]
+  },
+  {
+    "id": "eng-30",
+    "subject": "English",
+    "section": "Physics",
+    "question": "When did the first stars form after the Big Bang?",
+    "reference_answer": "Present observations suggest that the first stars formed from clouds of gas around 150–200 million years after the Big Bang.",
+    "book_context": "Unit 2, The Big Bang Theory: the first stars formed from clouds of gas around 150–200 million years after the Big Bang.",
+    "keywords": [
+      "first stars formed from clouds of gas",
+      "150–200 million years after the Big Bang"
+    ]
+  },
+  {
+    "id": "eng-31",
+    "subject": "English",
+    "section": "Physics",
+    "question": "How are heavier atoms like carbon, oxygen, and iron spread throughout the universe?",
+    "reference_answer": "Heavier atoms such as carbon, oxygen, and iron are continuously produced in the hearts of stars. Then they are catapulted throughout the universe in spectacular stellar explosions called supernovae.",
+    "book_context": "Unit 2, The Big Bang Theory: heavier atoms are continuously produced in the hearts of stars and catapulted throughout the universe by supernovae.",
+    "keywords": [
+      "heavier atoms (carbon, oxygen, iron) are produced in the hearts of stars",
+      "spread throughout the universe by supernovae"
+    ]
+  },
+  {
+    "id": "eng-32",
+    "subject": "English",
+    "section": "Physics",
+    "question": "How can scientists detect dark matter if it does not emit any light?",
+    "reference_answer": "Dark matter is an unknown type of matter that makes up a very large fraction of the universe. Unlike stars and galaxies, it does not emit any light or electromagnetic radiation, so scientists can detect it only through its gravitational effects.",
+    "book_context": "Unit 2, The Big Bang Theory: dark matter emits no light or electromagnetic radiation; it can be detected only through its gravitational effects.",
+    "keywords": [
+      "dark matter = unknown matter forming a large fraction of the universe",
+      "emits no light or electromagnetic radiation",
+      "can be detected only through gravitational effects"
+    ]
+  }
+]
