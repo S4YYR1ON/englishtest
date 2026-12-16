@@ -1,8 +1,14 @@
 """Streamlit entrypoint for the English exam trainer.
 
-Flow: password gate -> load device progress from localStorage -> show a question
+Flow: load saved progress + language -> password gate -> show a question
 (unseen / weak / passed) -> grade the answer with one compact LLM call -> show
-feedback, missing points and a follow-up question -> save progress in the browser.
+bilingual feedback, highlighted own answer, missing points, follow-up question
+and AI addition -> save progress in the browser.
+
+The RU/EN switch changes every interface label and all AI-written feedback
+(including an already displayed result) in place, without reloading the page and
+without losing the current question, typed answer or stats. Questions and
+reference answers stay in English because they are the exam material itself.
 """
 from __future__ import annotations
 
@@ -17,6 +23,12 @@ import streamlit as st
 from exam_trainer.config import Settings, load_dotenv_file, load_settings
 from exam_trainer.constants import MAX_ANSWER_CHARS, MIN_ANSWER_CHARS
 from exam_trainer.highlight import highlight_text
+from exam_trainer.i18n import (
+    DEFAULT_LANG,
+    SUPPORTED_LANGS,
+    normalize_lang,
+    text,
+)
 from exam_trainer.llm import Evaluation, LLMError, evaluate_answer
 from exam_trainer.progress import (
     attempts_total,
@@ -59,7 +71,7 @@ CSS = """
 
   .block-container {
     max-width: 760px;
-    padding-top: 2.4rem;
+    padding-top: 1.4rem;
     padding-bottom: 4.5rem;
   }
 
@@ -317,9 +329,21 @@ CSS = """
     background: linear-gradient(90deg, #5f86ff, #9bb8ff);
   }
 
+  .st-key-lang_toggle {
+    margin-bottom: -0.35rem;
+  }
+
+  .st-key-lang_toggle [data-testid="stSegmentedControl"] button {
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    padding: 0.15rem 0.65rem;
+    min-height: 1.9rem;
+  }
+
   @media (max-width: 640px) {
     .block-container {
-      padding-top: 1.5rem;
+      padding-top: 1rem;
       padding-left: 1rem;
       padding-right: 1rem;
     }
@@ -333,13 +357,15 @@ CSS = """
 </style>
 """
 
-HEADER_HTML = """
-<div class="hero">
-  <div class="hero-kicker">English · 1 semester</div>
-  <div class="hero-title">Тренажёр к зачёту</div>
-  <div class="hero-sub">Science &amp; Physics · отвечай своими словами, ИИ проверит смысл</div>
-</div>
-"""
+
+def _header_html(lang: str) -> str:
+    return (
+        '<div class="hero">'
+        f'<div class="hero-kicker">{html.escape(text(lang, "meta_kicker"))}</div>'
+        f'<div class="hero-title">{html.escape(text(lang, "hero_title"))}</div>'
+        f'<div class="hero-sub">{html.escape(text(lang, "hero_sub"))}</div>'
+        "</div>"
+    )
 
 
 def _read_secrets() -> dict[str, object]:
@@ -356,38 +382,37 @@ def _load_questions_once() -> list[Question]:
     return st.session_state.questions
 
 
-def _render_login(settings: Settings) -> None:
-    st.markdown(HEADER_HTML, unsafe_allow_html=True)
+def _render_login(settings: Settings, lang: str) -> None:
+    st.markdown(_header_html(lang), unsafe_allow_html=True)
     st.markdown(
-        '<div class="login-caption">Личный тренажёр. Введи пароль, чтобы продолжить.</div>',
+        f'<div class="login-caption">{html.escape(text(lang, "login_caption"))}</div>',
         unsafe_allow_html=True,
     )
     with st.form("login_form", border=True):
         st.text_input(
-            "Пароль",
+            text(lang, "password_label"),
             type="password",
             key="login_password",
-            placeholder="Пароль",
+            placeholder=text(lang, "password_placeholder"),
             label_visibility="collapsed",
         )
-        submitted = st.form_submit_button("Войти", type="primary", width="stretch")
+        submitted = st.form_submit_button(
+            text(lang, "login_button"), type="primary", width="stretch"
+        )
     if submitted:
         candidate = str(st.session_state.get("login_password") or "")
         if hmac.compare_digest(candidate.encode("utf-8"), settings.app_password.encode("utf-8")):
             st.session_state.authenticated = True
             st.rerun()
         else:
-            st.error("Неверный пароль.")
+            st.error(text(lang, "login_wrong"))
 
 
-def _render_setup_needed() -> None:
-    st.markdown(HEADER_HTML, unsafe_allow_html=True)
-    st.error("LLM пока не настроен, поэтому проверка ответов недоступна.")
+def _render_setup_needed(lang: str) -> None:
+    st.markdown(_header_html(lang), unsafe_allow_html=True)
+    st.error(text(lang, "setup_error"))
     st.markdown(
-        '<div class="setup-card">'
-        "Добавь ключ в <b>Streamlit Secrets</b> (на хостинге) или в файл <b>.env</b> в папке проекта "
-        "(локально). Минимальный набор:"
-        "</div>",
+        f'<div class="setup-card">{text(lang, "setup_html")}</div>',
         unsafe_allow_html=True,
     )
     st.code(
@@ -397,11 +422,11 @@ def _render_setup_needed() -> None:
         'APP_PASSWORD = "пароль_для_входа"',
         language="toml",
     )
-    st.caption("Ключ хранится только на сервере и не попадает в браузер.")
+    st.caption(text(lang, "setup_caption"))
 
 
 def _sync_progress() -> None:
-    """Persist progress to browser localStorage when a save is pending."""
+    """Persist progress + language to browser localStorage when a save is pending."""
     pending = st.session_state.get("pending_save")
     if not pending:
         return
@@ -426,19 +451,25 @@ def _render_result(
     evaluation: Evaluation,
     student_answer: str,
     *,
+    lang: str,
     addition_revealed: bool,
     on_reveal: Callable[[], None] | None = None,
     reveal_key: str | None = None,
 ) -> None:
+    feedback = evaluation.feedback.for_lang(lang)
+    missing_points = evaluation.missing_points.for_lang(lang)
+    follow_up = evaluation.follow_up_question.for_lang(lang)
+    added_text = evaluation.added_text.for_lang(lang)
+
     with st.container(border=True):
         if evaluation.passed:
-            badge = '<span class="badge badge-pass">Зачёт</span>'
+            badge = f'<span class="badge badge-pass">{html.escape(text(lang, "badge_pass"))}</span>'
         else:
-            badge = '<span class="badge badge-fail">Не зачёт</span>'
+            badge = f'<span class="badge badge-fail">{html.escape(text(lang, "badge_fail"))}</span>'
         st.markdown(
             f'<div class="result-top">{badge}'
             f'<span class="result-score">{evaluation.score} / 3</span></div>'
-            f'<div class="result-feedback">{html.escape(evaluation.feedback)}</div>',
+            f'<div class="result-feedback">{html.escape(feedback)}</div>',
             unsafe_allow_html=True,
         )
 
@@ -448,64 +479,61 @@ def _render_result(
             marked = highlight_text(student_answer, evaluation.highlights)
             st.markdown(
                 '<div class="own-answer">'
-                '<div class="own-answer-label">Твой ответ</div>'
+                f'<div class="own-answer-label">{html.escape(text(lang, "own_answer"))}</div>'
                 f'<div class="own-answer-text">{marked}</div>'
                 "</div>",
                 unsafe_allow_html=True,
             )
 
-        if evaluation.missing_points:
-            label = "Что можно дополнить" if evaluation.passed else "Что не засчитано"
-            items = "".join(
-                f"<li>{html.escape(point)}</li>" for point in evaluation.missing_points
-            )
+        if missing_points:
+            label_key = "missing_label_pass" if evaluation.passed else "missing_label_fail"
+            items = "".join(f"<li>{html.escape(point)}</li>" for point in missing_points)
             st.markdown(
-                f'<div class="section-label">{label}</div>'
+                f'<div class="section-label">{html.escape(text(lang, label_key))}</div>'
                 f'<ul class="missing-list">{items}</ul>',
                 unsafe_allow_html=True,
             )
 
-        if not evaluation.passed and evaluation.follow_up_question:
+        if not evaluation.passed and follow_up:
             st.markdown(
                 '<div class="hint-box">'
-                '<div class="hint-label">Наводящий вопрос</div>'
-                f'<div class="hint-text">{html.escape(evaluation.follow_up_question)}</div>'
+                f'<div class="hint-label">{html.escape(text(lang, "followup_label"))}</div>'
+                f'<div class="hint-text">{html.escape(follow_up)}</div>'
                 "</div>",
                 unsafe_allow_html=True,
             )
 
         # For a passed answer the addition is shown immediately. For a failed one
         # it stays behind a button so the follow-up hint is tried first.
-        if evaluation.added_text:
+        if added_text:
             if addition_revealed:
                 st.markdown(
                     '<div class="ai-add-box">'
-                    '<div class="ai-add-label">Дополнение ИИ</div>'
-                    f'<div class="ai-add-text">{html.escape(evaluation.added_text)}</div>'
+                    f'<div class="ai-add-label">{html.escape(text(lang, "ai_add_label"))}</div>'
+                    f'<div class="ai-add-text">{html.escape(added_text)}</div>'
                     "</div>",
                     unsafe_allow_html=True,
                 )
             elif on_reveal is not None and reveal_key:
                 st.button(
-                    "Показать, что добавить",
+                    text(lang, "reveal_add_button"),
                     key=reveal_key,
                     type="secondary",
                     width="stretch",
                     on_click=on_reveal,
                 )
 
-        with st.expander("Показать эталонный ответ"):
+        with st.expander(text(lang, "reference_expander")):
             st.write(question.reference_answer)
         st.markdown(
-            f'<div class="usage-line">Токены: {evaluation.usage.input_tokens} на входе · '
-            f"{evaluation.usage.output_tokens} на выходе</div>",
+            f'<div class="usage-line">{html.escape(text(lang, "tokens_line", input=evaluation.usage.input_tokens, output=evaluation.usage.output_tokens))}</div>',
             unsafe_allow_html=True,
         )
 
 
 def main() -> None:
     st.set_page_config(
-        page_title="Тренажёр к зачёту · English",
+        page_title="English Exam Trainer",
         page_icon="🧠",
         layout="centered",
         initial_sidebar_state="collapsed",
@@ -515,29 +543,10 @@ def main() -> None:
     load_dotenv_file(ENV_PATH)
     settings = load_settings(secrets=_read_secrets())
 
-    try:
-        questions = _load_questions_once()
-    except ValueError as exc:
-        st.markdown(HEADER_HTML, unsafe_allow_html=True)
-        st.error(f"Не удалось загрузить базу вопросов: {exc}")
-        st.stop()
-
-    if settings.app_password and not st.session_state.get("authenticated", False):
-        _render_login(settings)
-        return
-
-    if not settings.llm_configured:
-        _render_setup_needed()
-        return
-
-    by_id = {question.id: question for question in questions}
-    valid_ids = set(by_id)
-
+    # ---- load saved progress and language before auth so the login form is localized ----
     if "progress" not in st.session_state:
         st.session_state.progress = new_progress()
 
-    # One invisible load handshake with localStorage. Until the browser answers,
-    # show only the header so the first frame cannot overwrite saved progress.
     if not st.session_state.get("progress_loaded", False):
         nonce = st.session_state.get("load_nonce")
         if not nonce:
@@ -549,15 +558,40 @@ def main() -> None:
             and loaded.get("action") == "load"
             and loaded.get("nonce") == nonce
         ):
-            st.session_state.progress = normalize_progress(loaded.get("data"), valid_ids)
+            progress = normalize_progress(loaded.get("data"))
+            st.session_state.progress = progress
             st.session_state.storage_available = bool(loaded.get("ok", False))
             st.session_state.progress_loaded = True
+            st.session_state.lang = normalize_lang(progress.get("lang", DEFAULT_LANG))
         else:
-            st.markdown(HEADER_HTML, unsafe_allow_html=True)
-            st.markdown('<div class="loading-line">Загружаю прогресс…</div>', unsafe_allow_html=True)
+            # The saved language is not known until localStorage answers, so this
+            # one-line loading state is intentionally bilingual.
+            st.markdown(
+                '<div class="loading-line">Loading… / Загрузка…</div>',
+                unsafe_allow_html=True,
+            )
             st.stop()
 
     progress = st.session_state.progress
+    lang = normalize_lang(st.session_state.get("lang", progress.get("lang", DEFAULT_LANG)))
+    st.session_state.lang = lang
+
+    if settings.app_password and not st.session_state.get("authenticated", False):
+        _render_login(settings, lang)
+        return
+
+    if not settings.llm_configured:
+        _render_setup_needed(lang)
+        return
+
+    try:
+        questions = _load_questions_once()
+    except ValueError as exc:
+        st.markdown(_header_html(lang), unsafe_allow_html=True)
+        st.error(text(lang, "questions_load_error", error=str(exc)))
+        st.stop()
+
+    by_id = {question.id: question for question in questions}
     stats = compute_stats(questions, progress)
     weak_count = len(stats["weak"])
 
@@ -599,19 +633,17 @@ def main() -> None:
         question = by_id.get(question_id)
         if question is None:
             return
+        submit_lang = normalize_lang(st.session_state.get("lang", DEFAULT_LANG))
         answer = str(st.session_state.get(area_key) or "").strip()
         normalized = " ".join(answer.casefold().split())
 
         if len(answer) < MIN_ANSWER_CHARS:
-            st.session_state.notice = (
-                "warning",
-                "Слишком короткий ответ. Напиши хотя бы одно законченное предложение.",
-            )
+            st.session_state.notice = ("warning", text(submit_lang, "notice_too_short"))
             return
         if len(answer) > MAX_ANSWER_CHARS:
             st.session_state.notice = (
                 "warning",
-                f"Ответ длиннее {MAX_ANSWER_CHARS} символов — сократи его.",
+                text(submit_lang, "notice_too_long", limit=MAX_ANSWER_CHARS),
             )
             return
 
@@ -622,14 +654,11 @@ def main() -> None:
             and last_check.get("epoch") == attempt_epoch
             and last_check.get("norm") == normalized
         ):
-            st.session_state.notice = (
-                "warning",
-                "Этот ответ уже проверен. Измени формулировку или нажми «Другой вопрос».",
-            )
+            st.session_state.notice = ("warning", text(submit_lang, "notice_duplicate"))
             return
 
         try:
-            evaluation = evaluate_answer(question, answer, settings)
+            evaluation = evaluate_answer(question, answer, settings, language=submit_lang)
         except LLMError as exc:
             st.session_state.notice = ("error", str(exc))
             return
@@ -663,33 +692,66 @@ def main() -> None:
         _advance_question(st.session_state.get("current_id"))
 
     def _reset_progress() -> None:
-        st.session_state.progress = new_progress()
+        current_lang = normalize_lang(st.session_state.get("lang", DEFAULT_LANG))
+        # Keep the chosen interface language when the stats are reset.
+        st.session_state.progress = new_progress(lang=current_lang)
         st.session_state.pending_save = uuid.uuid4().hex
         st.session_state.reset_confirm = False
         _advance_question(None)
 
+    def _on_language_change() -> None:
+        raw = str(st.session_state.get("lang_toggle") or "").strip().lower()
+        if raw not in SUPPORTED_LANGS:
+            return
+        chosen = raw
+        previous = normalize_lang(st.session_state.get("lang", DEFAULT_LANG))
+        st.session_state.progress["lang"] = chosen
+        st.session_state.lang = chosen
+        # Transient validation/error messages are not bilingual; clear them so a
+        # stale-language notice does not sit next to the switched interface.
+        st.session_state.notice = None
+        if chosen != previous:
+            st.session_state.pending_save = uuid.uuid4().hex
+
     # ---- render ----
 
-    st.markdown(HEADER_HTML, unsafe_allow_html=True)
-    if not st.session_state.get("storage_available", True):
-        st.warning(
-            "Браузер не дал сохранить прогресс. Проверяй ответы можно, но после перезагрузки "
-            "страницы статистика сбросится."
+    # The language switch sits above the header on the right. The widget reruns the
+    # script in place; the current question, typed answer, result and progress all
+    # stay in session state (and language is saved to localStorage with progress).
+    with st.container(horizontal=True, horizontal_alignment="right", gap="small"):
+        st.segmented_control(
+            text(lang, "lang_label"),
+            options=["RU", "EN"],
+            default=lang.upper(),
+            required=True,
+            key="lang_toggle",
+            label_visibility="collapsed",
+            on_change=_on_language_change,
         )
+
+    st.markdown(_header_html(lang), unsafe_allow_html=True)
+    if not st.session_state.get("storage_available", True):
+        st.warning(text(lang, "storage_warning"))
 
     st.progress(
         stats["passed"] / stats["total"] if stats["total"] else 0.0,
-        text=f"Сдано {stats['passed']} из {stats['total']}",
+        text=text(lang, "progress_label", passed=stats["passed"], total=stats["total"]),
     )
-    progress_note = f"Слабых тем: {weak_count}"
+    progress_note = text(lang, "weak_topics_count", count=weak_count)
     if weak_count == 0 and stats["passed"] == stats["total"]:
-        progress_note += " · все вопросы сданы"
+        progress_note += text(lang, "all_passed_suffix")
     st.caption(progress_note)
 
     with st.container(border=True):
+        meta = text(
+            lang,
+            "q_meta",
+            section=current_question.section,
+            number=current_question.number,
+            total=len(questions),
+        )
         st.markdown(
-            f'<div class="q-meta">{html.escape(current_question.section)} · вопрос '
-            f"{current_question.number:02d} / {len(questions)}</div>"
+            f'<div class="q-meta">{html.escape(meta)}</div>'
             f'<div class="q-text">{html.escape(current_question.question)}</div>',
             unsafe_allow_html=True,
         )
@@ -706,13 +768,14 @@ def main() -> None:
         )
         reveal_key = (
             f"reveal_{current_question.id}_{epoch}_{result_nonce or 'result'}"
-            if last_result.added_text and not last_result.passed
+            if last_result.added_text.for_lang(lang) and not last_result.passed
             else None
         )
         _render_result(
             current_question,
             last_result,
             student_answer,
+            lang=lang,
             addition_revealed=addition_revealed,
             on_reveal=_reveal_addition if reveal_key else None,
             reveal_key=reveal_key,
@@ -720,7 +783,7 @@ def main() -> None:
 
     if last_result is not None and last_result.passed:
         st.button(
-            "Следующий вопрос →",
+            text(lang, "next_question_button"),
             key=f"next_{current_question.id}_{epoch}",
             type="primary",
             width="stretch",
@@ -731,14 +794,14 @@ def main() -> None:
         failed_before = last_result is not None and not last_result.passed
         with st.form(key=f"form_{current_question.id}_{epoch}", clear_on_submit=False, border=True):
             st.text_area(
-                "Твой ответ",
+                text(lang, "answer_label"),
                 key=area_key,
                 height=175,
                 max_chars=MAX_ANSWER_CHARS,
-                placeholder="Напиши ответ своими словами. Лучше по-английски; главное — передать смысл.",
+                placeholder=text(lang, "answer_placeholder"),
             )
             submitted = st.form_submit_button(
-                "Проверить ещё раз" if failed_before else "Проверить ответ",
+                text(lang, "check_again_button" if failed_before else "check_answer_button"),
                 key=f"submit_{current_question.id}_{epoch}",
                 type="primary",
                 width="stretch",
@@ -751,54 +814,66 @@ def main() -> None:
 
         notice = st.session_state.get("notice")
         if isinstance(notice, tuple) and len(notice) == 2:
-            kind, text = notice
+            kind, notice_text = notice
             if kind == "error":
-                st.error(text)
+                st.error(notice_text)
             elif kind == "warning":
-                st.warning(text)
+                st.warning(notice_text)
             else:
-                st.info(text)
+                st.info(notice_text)
 
         if failed_before:
             st.button(
-                "Другой вопрос",
+                text(lang, "other_question_button"),
                 key=f"other_{current_question.id}_{epoch}",
                 type="secondary",
                 width="stretch",
                 on_click=_go_to_next_question,
             )
 
-    with st.expander("Статистика"):
+    with st.expander(text(lang, "stats_expander")):
         used = progress.get("usage", {}) if isinstance(progress, dict) else {}
         st.markdown(
-            f"Сдано **{stats['passed']}** из **{stats['total']}**. "
-            f"Попыток: **{attempts_total(progress)}**. Слабых тем: **{weak_count}**."
+            text(
+                lang,
+                "stats_summary",
+                passed=stats["passed"],
+                total=stats["total"],
+                attempts=attempts_total(progress),
+                weak=weak_count,
+            )
         )
         if stats["weak"]:
-            st.markdown('<div class="section-label">Слабые темы</div>', unsafe_allow_html=True)
+            st.markdown(
+                f'<div class="section-label">{html.escape(text(lang, "weak_topics_section"))}</div>',
+                unsafe_allow_html=True,
+            )
             for item in stats["weak"]:
                 short = item["question"]
                 if len(short) > 165:
                     short = short[:162].rstrip() + "…"
                 st.markdown(
-                    f"**Вопрос {item['number']:02d}** · лучший результат "
-                    f"{item['best_score']}/3 · попыток: {item['attempts']}  \n"
-                    f'<span class="weak-q">{html.escape(short)}</span>',
+                    text(
+                        lang,
+                        "weak_item",
+                        number=item["number"],
+                        best=item["best_score"],
+                        attempts=item["attempts"],
+                    )
+                    + f'<span class="weak-q">{html.escape(short)}</span>',
                     unsafe_allow_html=True,
                 )
         else:
-            st.caption("Слабых тем нет: всё, что уже проверялось, сдано.")
+            st.caption(text(lang, "no_weak_topics"))
         st.markdown(
-            '<div class="section-label">Расход токенов</div>'
-            f'<div class="usage-line">Проверок: {int(used.get("calls", 0))} · '
-            f'вход: {int(used.get("input_tokens", 0))} · '
-            f'выход: {int(used.get("output_tokens", 0))}</div>',
+            f'<div class="section-label">{html.escape(text(lang, "token_usage_section"))}</div>'
+            f'<div class="usage-line">{html.escape(text(lang, "token_usage_line", calls=int(used.get("calls", 0)), input=int(used.get("input_tokens", 0)), output=int(used.get("output_tokens", 0))))}</div>',
             unsafe_allow_html=True,
         )
         st.divider()
-        st.checkbox("Точно сбросить прогресс?", key="reset_confirm")
+        st.checkbox(text(lang, "reset_confirm"), key="reset_confirm")
         st.button(
-            "Сбросить прогресс",
+            text(lang, "reset_button"),
             key="reset_button",
             disabled=not st.session_state.get("reset_confirm", False),
             on_click=_reset_progress,
