@@ -5,13 +5,16 @@ from datetime import datetime, timezone
 from typing import Any, Iterable
 
 from .constants import MAX_SCORE, PASS_SCORE
+from .i18n import DEFAULT_LANG, normalize_lang
 
 PROGRESS_VERSION = 1
 
 
-def new_progress() -> dict[str, Any]:
+def new_progress(lang: str = DEFAULT_LANG) -> dict[str, Any]:
     return {
         "version": PROGRESS_VERSION,
+        # Interface + AI feedback language, persisted per device with progress.
+        "lang": normalize_lang(lang),
         "questions": {},
         "usage": {"input_tokens": 0, "output_tokens": 0, "calls": 0},
     }
@@ -51,6 +54,9 @@ def normalize_progress(raw: Any, valid_ids: Iterable[str] | None = None) -> dict
     progress = new_progress()
     if not isinstance(raw, dict):
         return progress
+
+    # Unknown or missing language falls back to the default (English).
+    progress["lang"] = normalize_lang(raw.get("lang"))
 
     allowed = set(valid_ids) if valid_ids is not None else None
     records = raw.get("questions")
