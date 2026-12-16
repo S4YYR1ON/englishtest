@@ -10,6 +10,7 @@ import requests
 
 from .config import Settings
 from .constants import MAX_SCORE, PASS_SCORE
+from .i18n import DEFAULT_LANG, normalize_lang, text
 from .prompts import SYSTEM_PROMPT, build_user_prompt
 from .questions import Question
 
@@ -35,16 +36,36 @@ class Usage:
 
 
 @dataclass(frozen=True)
+class LocalizedText:
+    """The same feedback text in English and Russian (both generated up front)."""
+
+    en: str
+    ru: str
+
+    def for_lang(self, lang: str) -> str:
+        return self.en if normalize_lang(lang) == "en" else self.ru
+
+
+@dataclass(frozen=True)
+class LocalizedList:
+    en: tuple[str, ...]
+    ru: tuple[str, ...]
+
+    def for_lang(self, lang: str) -> tuple[str, ...]:
+        return self.en if normalize_lang(lang) == "en" else self.ru
+
+
+@dataclass(frozen=True)
 class Evaluation:
     score: int
     passed: bool
-    feedback: str
-    missing_points: tuple[str, ...]
-    follow_up_question: str
+    feedback: LocalizedText
+    missing_points: LocalizedList
+    follow_up_question: LocalizedText
     # Exact short quotes from the student's own answer that convey key points.
     highlights: tuple[str, ...] = ()
-    # Natural English continuation covering the missing/distorted points.
-    added_text: str = ""
+    # Localized continuation covering the missing/distorted points.
+    added_text: LocalizedText = field(default_factory=lambda: LocalizedText("", ""))
     usage: Usage = field(default_factory=Usage)
 
 
@@ -86,38 +107,73 @@ def _parse_score(value: Any) -> int:
     raise EvaluationParseError("score должен быть целым числом от 0 до 3")
 
 
+def _clean_items(raw: Any, field_name: str, max_items: int) -> list[str]:
+    if raw is None:
+        raw = []
+    if isinstance(raw, str):
+        raw = [raw]
+    if not isinstance(raw, list) or any(not isinstance(item, str) for item in raw):
+        raise EvaluationParseError(f"{field_name} должен быть массивом строк")
+    cleaned: list[str] = []
+    for item in raw:
+        point = " ".join(item.strip().split())
+        if point and point not in cleaned:
+            cleaned.append(point)
+        if len(cleaned) >= max_items:
+            break
+    return cleaned
+
+
+def _parse_localized_text(value: Any, field_name: str, *, allow_empty: bool) -> LocalizedText:
+    if isinstance(value, str):
+        cleaned = " ".join(value.strip().split())
+        if not allow_empty and not cleaned:
+            raise EvaluationParseError(f"{field_name} отсутствует или пуст")
+        # Backward-compatible fallback for single-language output: use it for both.
+        return LocalizedText(en=cleaned, ru=cleaned)
+    if not isinstance(value, dict):
+        raise EvaluationParseError(f"{field_name} должен быть объектом с ключами en и ru")
+    parsed: dict[str, str] = {}
+    for code in ("en", "ru"):
+        if code not in value:
+            raise EvaluationParseError(f"{field_name} должен содержать ключ {code}")
+        raw = value.get(code)
+        if raw is None:
+            raw = ""
+        if not isinstance(raw, str):
+            raise EvaluationParseError(f"{field_name}.{code} должен быть строкой")
+        cleaned = " ".join(raw.strip().split())
+        if not allow_empty and not cleaned:
+            raise EvaluationParseError(f"{field_name}.{code} отсутствует или пуст")
+        parsed[code] = cleaned
+    return LocalizedText(en=parsed["en"], ru=parsed["ru"])
+
+
+def _parse_localized_list(value: Any, field_name: str, max_items: int) -> LocalizedList:
+    if value is None or isinstance(value, (list, str)):
+        items = tuple(_clean_items(value, field_name, max_items))
+        # Backward-compatible fallback for single-language output: use it for both.
+        return LocalizedList(en=items, ru=items)
+    if not isinstance(value, dict):
+        raise EvaluationParseError(f"{field_name} должен быть объектом с ключами en и ru")
+    parsed: dict[str, list[str]] = {}
+    for code in ("en", "ru"):
+        if code not in value:
+            raise EvaluationParseError(f"{field_name} должен содержать ключ {code}")
+        parsed[code] = _clean_items(value.get(code), f"{field_name}.{code}", max_items)
+    return LocalizedList(en=tuple(parsed["en"]), ru=tuple(parsed["ru"]))
+
+
 def parse_evaluation(content: str, usage: Usage | None = None) -> Evaluation:
     """Validate and normalise the model's JSON. `passed` is derived from `score`."""
     data = _extract_json_object(content)
 
     score = _parse_score(data.get("score"))
-
-    feedback = data.get("feedback")
-    if not isinstance(feedback, str) or not feedback.strip():
-        raise EvaluationParseError("feedback отсутствует или пуст")
-    feedback = " ".join(feedback.strip().split())
-
-    raw_missing = data.get("missing_points", [])
-    if raw_missing is None:
-        raw_missing = []
-    if isinstance(raw_missing, str):
-        raw_missing = [raw_missing]
-    if not isinstance(raw_missing, list) or any(not isinstance(item, str) for item in raw_missing):
-        raise EvaluationParseError("missing_points должен быть массивом строк")
-    missing: list[str] = []
-    for item in raw_missing:
-        point = " ".join(item.strip().split())
-        if point and point not in missing:
-            missing.append(point)
-        if len(missing) >= 5:
-            break
-
-    raw_follow = data.get("follow_up_question", "")
-    if raw_follow is None:
-        raw_follow = ""
-    if not isinstance(raw_follow, str):
-        raise EvaluationParseError("follow_up_question должен быть строкой")
-    follow_up = " ".join(raw_follow.strip().split())
+    feedback = _parse_localized_text(data.get("feedback"), "feedback", allow_empty=False)
+    missing = _parse_localized_list(data.get("missing_points", []), "missing_points", 5)
+    follow_up = _parse_localized_text(
+        data.get("follow_up_question", ""), "follow_up_question", allow_empty=True
+    )
 
     raw_highlights = data.get("highlights", [])
     if raw_highlights is None:
@@ -139,30 +195,28 @@ def parse_evaluation(content: str, usage: Usage | None = None) -> Evaluation:
         if len(highlights) >= 6:
             break
 
-    raw_added = data.get("added_text", "")
-    if raw_added is None:
-        raw_added = ""
-    if not isinstance(raw_added, str):
-        raise EvaluationParseError("added_text должен быть строкой")
-    added_text = " ".join(raw_added.strip().split())
+    added = _parse_localized_text(data.get("added_text", ""), "added_text", allow_empty=True)
 
     passed = score >= PASS_SCORE
     if passed:
-        follow_up = ""
-        if not missing:
+        follow_up = LocalizedText("", "")
+        if not (missing.en or missing.ru):
             # Nothing to add to a complete answer; do not show a redundant block.
-            added_text = ""
-    elif not follow_up:
-        follow_up = "Which key point from the reference answer have you not covered yet?"
+            added = LocalizedText("", "")
+    elif not follow_up.en or not follow_up.ru:
+        follow_up = LocalizedText(
+            follow_up.en or text("en", "fallback_followup"),
+            follow_up.ru or text("ru", "fallback_followup"),
+        )
 
     return Evaluation(
         score=score,
         passed=passed,
         feedback=feedback,
-        missing_points=tuple(missing),
+        missing_points=missing,
         follow_up_question=follow_up,
         highlights=tuple(highlights),
-        added_text=added_text,
+        added_text=added,
         usage=usage or Usage(),
     )
 
@@ -174,7 +228,7 @@ def _chat_completions_url(base_url: str) -> str:
     return base + "/chat/completions"
 
 
-def _error_detail(response: requests.Response) -> str:
+def _error_detail(response: requests.Response, lang: str) -> str:
     try:
         body = response.json()
     except ValueError:
@@ -190,28 +244,23 @@ def _error_detail(response: requests.Response) -> str:
             message = body.get("message") or body.get("detail")
     if not isinstance(message, str) or not message.strip():
         message = response.text or ""
-    return " ".join(message.split())[:300] or "без подробностей"
+    return " ".join(message.split())[:300] or text(lang, "err_detail_none")
 
 
-def _http_error(response: requests.Response) -> LLMError:
+def _http_error(response: requests.Response, lang: str) -> LLMError:
     code = response.status_code
     if code == 401:
-        return LLMError("LLM отклонил ключ (HTTP 401). Проверь LLM_API_KEY в Secrets или .env.")
+        return LLMError(text(lang, "err_401"))
     if code == 403:
-        return LLMError(
-            "Доступ к модели запрещён (HTTP 403). Проверь, что ключ активен, "
-            "модель доступна на твоём тарифе и запросы разрешены правилами провайдера."
-        )
+        return LLMError(text(lang, "err_403"))
     if code == 404:
-        return LLMError(
-            "Эндпоинт или модель не найдены (HTTP 404). Проверь LLM_BASE_URL и LLM_MODEL."
-        )
+        return LLMError(text(lang, "err_404"))
     if code == 429:
-        return LLMError("Лимит запросов исчерпан (HTTP 429). Попробуй позже.")
+        return LLMError(text(lang, "err_429"))
     if 500 <= code < 600:
-        return LLMError(f"LLM-провайдер временно недоступен (HTTP {code}). Попробуй ещё раз.")
-    detail = _error_detail(response)
-    return LLMError(f"Ошибка запроса к LLM (HTTP {code}): {detail}")
+        return LLMError(text(lang, "err_5xx", code=code))
+    detail = _error_detail(response, lang)
+    return LLMError(text(lang, "err_http_generic", code=code, detail=detail))
 
 
 def _extract_usage(data: dict[str, Any]) -> Usage:
@@ -261,6 +310,7 @@ def evaluate_answer(
     student_answer: str,
     settings: Settings,
     *,
+    language: str = DEFAULT_LANG,
     session: requests.Session | None = None,
 ) -> Evaluation:
     """Call the LLM once and return a validated Evaluation.
@@ -269,12 +319,12 @@ def evaluate_answer(
     reference answer, key points and the current answer. No chat history.
     By default thinking is disabled: DeepSeek V4.1 Flash reasons by default and
     those hidden tokens count toward max_tokens, which can starve the JSON answer.
+    `language` only selects the language of user-facing error messages; the model
+    itself always returns feedback in both English and Russian.
     """
+    lang = normalize_lang(language)
     if not settings.llm_configured:
-        raise LLMError(
-            "LLM не настроен: добавь LLM_API_KEY в Streamlit Secrets (на хостинге) "
-            "или в файл .env (локально)."
-        )
+        raise LLMError(text(lang, "err_llm_not_configured"))
 
     payload: dict[str, Any] = {
         "model": settings.llm_model,
@@ -305,11 +355,9 @@ def evaluate_answer(
         try:
             response = poster(url, headers=headers, json=payload, timeout=settings.timeout_s)
         except requests.Timeout as exc:
-            raise LLMError("LLM не ответил вовремя. Попробуй ещё раз.") from exc
+            raise LLMError(text(lang, "err_timeout")) from exc
         except requests.RequestException as exc:
-            raise LLMError(
-                "Не удалось подключиться к LLM. Проверь интернет и LLM_BASE_URL."
-            ) from exc
+            raise LLMError(text(lang, "err_connection")) from exc
         if response.status_code in (400, 422):
             dropped = False
             for field_name in optional_fields:
@@ -323,18 +371,18 @@ def evaluate_answer(
 
     assert response is not None  # the loop runs at least once
     if response.status_code != 200:
-        raise _http_error(response)
+        raise _http_error(response, lang)
 
     try:
         data = response.json()
     except ValueError as exc:
-        raise LLMError("LLM вернул ответ не в формате JSON (HTTP-тело не разобрано).") from exc
+        raise LLMError(text(lang, "err_bad_json_body")) from exc
     if not isinstance(data, dict):
-        raise LLMError("LLM вернул неожиданный формат ответа.")
+        raise LLMError(text(lang, "err_unexpected_format"))
 
     choices = data.get("choices")
     if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
-        raise LLMError("LLM вернул ответ без choices.")
+        raise LLMError(text(lang, "err_no_choices"))
     choice = choices[0]
     message = choice.get("message")
     if not isinstance(message, dict):
@@ -345,19 +393,12 @@ def evaluate_answer(
 
     if not content:
         if finish_reason == "length":
-            raise LLMError(
-                "Модель не успела вернуть JSON: исчерпан лимит токенов. "
-                "Попробуй ещё раз; если повторится — увеличь LLM_MAX_TOKENS."
-            )
-        raise LLMError("LLM вернул пустой ответ. Попробуй ещё раз.")
+            raise LLMError(text(lang, "err_empty_length"))
+        raise LLMError(text(lang, "err_empty_response"))
 
     try:
         return parse_evaluation(content, usage=usage)
     except EvaluationParseError as exc:
         if finish_reason == "length":
-            raise LLMError(
-                "Ответ модели обрезан лимитом токенов (LLM_MAX_TOKENS). Увеличь лимит."
-            ) from exc
-        raise LLMError(
-            "LLM вернул ответ не по формату. Попробуй проверить ещё раз."
-        ) from exc
+            raise LLMError(text(lang, "err_truncated")) from exc
+        raise LLMError(text(lang, "err_bad_model_json")) from exc
