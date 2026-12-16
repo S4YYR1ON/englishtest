@@ -8,10 +8,14 @@ from typing import Any, Mapping
 
 DEFAULT_BASE_URL = "https://opencode.ai/inference/go/openai/v1"
 DEFAULT_MODEL = "deepseek-v4.1-flash"
-DEFAULT_MAX_TOKENS = 400
+# DeepSeek V4.1 Flash thinks by default; reasoning tokens are billed as output and
+# count toward the output limit. Grading a short answer does not need thinking, so
+# it is disabled by default to keep responses short, fast and cheap.
+DEFAULT_MAX_TOKENS = 1024
 DEFAULT_TEMPERATURE = 0.1
 DEFAULT_TIMEOUT_S = 60.0
-DEFAULT_REASONING_EFFORT = "low"
+DEFAULT_THINKING = "disabled"
+DEFAULT_REASONING_EFFORT = ""
 DEFAULT_SESSION_ID = "exam-trainer"
 
 
@@ -24,6 +28,9 @@ class Settings:
     max_tokens: int = DEFAULT_MAX_TOKENS
     temperature: float = DEFAULT_TEMPERATURE
     timeout_s: float = DEFAULT_TIMEOUT_S
+    # "disabled" sends the DeepSeek thinking toggle; "default" leaves the provider default.
+    llm_thinking: str = DEFAULT_THINKING
+    # Optional, only useful when thinking is left enabled: low / high / max.
     reasoning_effort: str = DEFAULT_REASONING_EFFORT
     llm_session_id: str = DEFAULT_SESSION_ID
 
@@ -97,7 +104,7 @@ def load_settings(
         max_tokens = int(get("LLM_MAX_TOKENS", str(DEFAULT_MAX_TOKENS)))
     except ValueError:
         max_tokens = DEFAULT_MAX_TOKENS
-    max_tokens = min(max(max_tokens, 64), 2000)
+    max_tokens = min(max(max_tokens, 64), 8000)
 
     try:
         temperature = float(get("LLM_TEMPERATURE", str(DEFAULT_TEMPERATURE)))
@@ -115,6 +122,9 @@ def load_settings(
     if reasoning not in ("low", "high", "max"):
         reasoning = ""
 
+    thinking_raw = get("LLM_THINKING", DEFAULT_THINKING).lower()
+    llm_thinking = "default" if thinking_raw in ("default", "enabled", "on", "true", "1") else "disabled"
+
     return Settings(
         llm_api_key=api_key.strip(),
         llm_base_url=base_url.rstrip("/"),
@@ -123,6 +133,7 @@ def load_settings(
         max_tokens=max_tokens,
         temperature=temperature,
         timeout_s=timeout_s,
+        llm_thinking=llm_thinking,
         reasoning_effort=reasoning,
         llm_session_id=get("LLM_SESSION_ID", DEFAULT_SESSION_ID),
     )
