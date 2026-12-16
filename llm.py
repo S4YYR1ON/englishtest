@@ -41,6 +41,10 @@ class Evaluation:
     feedback: str
     missing_points: tuple[str, ...]
     follow_up_question: str
+    # Exact short quotes from the student's own answer that convey key points.
+    highlights: tuple[str, ...] = ()
+    # Natural English continuation covering the missing/distorted points.
+    added_text: str = ""
     usage: Usage = field(default_factory=Usage)
 
 
@@ -115,11 +119,41 @@ def parse_evaluation(content: str, usage: Usage | None = None) -> Evaluation:
         raise EvaluationParseError("follow_up_question должен быть строкой")
     follow_up = " ".join(raw_follow.strip().split())
 
+    raw_highlights = data.get("highlights", [])
+    if raw_highlights is None:
+        raw_highlights = []
+    if isinstance(raw_highlights, str):
+        raw_highlights = [raw_highlights]
+    if not isinstance(raw_highlights, list) or any(
+        not isinstance(item, str) for item in raw_highlights
+    ):
+        raise EvaluationParseError("highlights должен быть массивом строк")
+    highlights: list[str] = []
+    seen_phrases: set[str] = set()
+    for item in raw_highlights:
+        phrase = " ".join(item.strip().split())
+        key = phrase.casefold()
+        if phrase and key not in seen_phrases:
+            seen_phrases.add(key)
+            highlights.append(phrase)
+        if len(highlights) >= 6:
+            break
+
+    raw_added = data.get("added_text", "")
+    if raw_added is None:
+        raw_added = ""
+    if not isinstance(raw_added, str):
+        raise EvaluationParseError("added_text должен быть строкой")
+    added_text = " ".join(raw_added.strip().split())
+
     passed = score >= PASS_SCORE
     if passed:
         follow_up = ""
+        if not missing:
+            # Nothing to add to a complete answer; do not show a redundant block.
+            added_text = ""
     elif not follow_up:
-        follow_up = "Какой ключевой пункт из эталона ты ещё не раскрыл(а)?"
+        follow_up = "Which key point from the reference answer have you not covered yet?"
 
     return Evaluation(
         score=score,
@@ -127,6 +161,8 @@ def parse_evaluation(content: str, usage: Usage | None = None) -> Evaluation:
         feedback=feedback,
         missing_points=tuple(missing),
         follow_up_question=follow_up,
+        highlights=tuple(highlights),
+        added_text=added_text,
         usage=usage or Usage(),
     )
 

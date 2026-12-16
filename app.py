@@ -9,12 +9,14 @@ from __future__ import annotations
 import hmac
 import html
 import uuid
+from collections.abc import Callable
 from pathlib import Path
 
 import streamlit as st
 
 from exam_trainer.config import Settings, load_dotenv_file, load_settings
 from exam_trainer.constants import MAX_ANSWER_CHARS, MIN_ANSWER_CHARS
+from exam_trainer.highlight import highlight_text
 from exam_trainer.llm import Evaluation, LLMError, evaluate_answer
 from exam_trainer.progress import (
     attempts_total,
@@ -154,6 +156,63 @@ CSS = """
     font-size: 1rem;
     line-height: 1.55;
     white-space: pre-wrap;
+  }
+
+  .own-answer {
+    margin-top: 0.85rem;
+    padding: 0.75rem 0.85rem;
+    background: rgba(148, 163, 184, 0.055);
+    border: 1px solid rgba(148, 163, 184, 0.15);
+    border-radius: 0.65rem;
+  }
+
+  .own-answer-label {
+    color: var(--muted);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 0.3rem;
+  }
+
+  .own-answer-text {
+    color: #dfe8f7;
+    font-size: 0.98rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .own-answer-text mark.kw-hit {
+    background: rgba(52, 211, 153, 0.16);
+    color: #86efac;
+    padding: 0.04em 0.2em;
+    border-radius: 0.28rem;
+  }
+
+  .ai-add-box {
+    margin-top: 0.9rem;
+    padding: 0.78rem 0.9rem;
+    background: rgba(251, 191, 36, 0.065);
+    border: 1px solid rgba(251, 191, 36, 0.24);
+    border-radius: 0.65rem;
+  }
+
+  .ai-add-label {
+    color: var(--warn);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 0.28rem;
+  }
+
+  .ai-add-text {
+    color: #efe6cf;
+    font-size: 0.98rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   .section-label {
@@ -362,7 +421,15 @@ def _sync_progress() -> None:
             st.session_state.storage_available = False
 
 
-def _render_result(question: Question, evaluation: Evaluation) -> None:
+def _render_result(
+    question: Question,
+    evaluation: Evaluation,
+    student_answer: str,
+    *,
+    addition_revealed: bool,
+    on_reveal: Callable[[], None] | None = None,
+    reveal_key: str | None = None,
+) -> None:
     with st.container(border=True):
         if evaluation.passed:
             badge = '<span class="badge badge-pass">Зачёт</span>'
@@ -374,6 +441,19 @@ def _render_result(question: Question, evaluation: Evaluation) -> None:
             f'<div class="result-feedback">{html.escape(evaluation.feedback)}</div>',
             unsafe_allow_html=True,
         )
+
+        # The student's own text, with exact quotes highlighted in green. It is
+        # never rewritten by the model; unknown quotes are simply not highlighted.
+        if student_answer:
+            marked = highlight_text(student_answer, evaluation.highlights)
+            st.markdown(
+                '<div class="own-answer">'
+                '<div class="own-answer-label">Твой ответ</div>'
+                f'<div class="own-answer-text">{marked}</div>'
+                "</div>",
+                unsafe_allow_html=True,
+            )
+
         if evaluation.missing_points:
             label = "Что можно дополнить" if evaluation.passed else "Что не засчитано"
             items = "".join(
@@ -384,6 +464,7 @@ def _render_result(question: Question, evaluation: Evaluation) -> None:
                 f'<ul class="missing-list">{items}</ul>',
                 unsafe_allow_html=True,
             )
+
         if not evaluation.passed and evaluation.follow_up_question:
             st.markdown(
                 '<div class="hint-box">'
@@ -392,6 +473,27 @@ def _render_result(question: Question, evaluation: Evaluation) -> None:
                 "</div>",
                 unsafe_allow_html=True,
             )
+
+        # For a passed answer the addition is shown immediately. For a failed one
+        # it stays behind a button so the follow-up hint is tried first.
+        if evaluation.added_text:
+            if addition_revealed:
+                st.markdown(
+                    '<div class="ai-add-box">'
+                    '<div class="ai-add-label">Дополнение ИИ</div>'
+                    f'<div class="ai-add-text">{html.escape(evaluation.added_text)}</div>'
+                    "</div>",
+                    unsafe_allow_html=True,
+                )
+            elif on_reveal is not None and reveal_key:
+                st.button(
+                    "Показать, что добавить",
+                    key=reveal_key,
+                    type="secondary",
+                    width="stretch",
+                    on_click=on_reveal,
+                )
+
         with st.expander("Показать эталонный ответ"):
             st.write(question.reference_answer)
         st.markdown(
@@ -469,6 +571,9 @@ def main() -> None:
         st.session_state.epoch = int(st.session_state.get("epoch", 0)) + 1
         st.session_state.last_result = None
         st.session_state.last_result_qid = None
+        st.session_state.last_answer = None
+        st.session_state.last_result_nonce = None
+        st.session_state.show_addition_for = None
         st.session_state.last_check = None
         st.session_state.notice = None
 
@@ -485,6 +590,8 @@ def main() -> None:
     if last_result is not None and st.session_state.get("last_result_qid") != current_question.id:
         last_result = None
         st.session_state.last_result = None
+        st.session_state.last_answer = None
+        st.session_state.show_addition_for = None
 
     # ---- callbacks (run before the rerun, so the page renders one consistent state) ----
 
@@ -536,6 +643,9 @@ def main() -> None:
         )
         st.session_state.last_result = evaluation
         st.session_state.last_result_qid = question.id
+        st.session_state.last_answer = answer
+        st.session_state.last_result_nonce = uuid.uuid4().hex
+        st.session_state.show_addition_for = None
         st.session_state.last_check = {
             "qid": question.id,
             "epoch": attempt_epoch,
@@ -543,6 +653,11 @@ def main() -> None:
         }
         st.session_state.notice = None
         st.session_state.pending_save = uuid.uuid4().hex
+
+    def _reveal_addition() -> None:
+        nonce = st.session_state.get("last_result_nonce")
+        if nonce:
+            st.session_state.show_addition_for = nonce
 
     def _go_to_next_question() -> None:
         _advance_question(st.session_state.get("current_id"))
@@ -580,7 +695,28 @@ def main() -> None:
         )
 
     if last_result is not None:
-        _render_result(current_question, last_result)
+        student_answer = str(st.session_state.get("last_answer") or "")
+        result_nonce = st.session_state.get("last_result_nonce")
+        addition_revealed = bool(
+            last_result.passed
+            or (
+                result_nonce
+                and st.session_state.get("show_addition_for") == result_nonce
+            )
+        )
+        reveal_key = (
+            f"reveal_{current_question.id}_{epoch}_{result_nonce or 'result'}"
+            if last_result.added_text and not last_result.passed
+            else None
+        )
+        _render_result(
+            current_question,
+            last_result,
+            student_answer,
+            addition_revealed=addition_revealed,
+            on_reveal=_reveal_addition if reveal_key else None,
+            reveal_key=reveal_key,
+        )
 
     if last_result is not None and last_result.passed:
         st.button(
