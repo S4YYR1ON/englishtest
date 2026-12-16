@@ -64,7 +64,7 @@ class Evaluation:
     follow_up_question: LocalizedText
     # Exact short quotes from the student's own answer that convey key points.
     highlights: tuple[str, ...] = ()
-    # Localized continuation covering the missing/distorted points.
+    # Deprecated: AI additions were removed; always empty, kept for app compatibility.
     added_text: LocalizedText = field(default_factory=lambda: LocalizedText("", ""))
     usage: Usage = field(default_factory=Usage)
 
@@ -195,14 +195,9 @@ def parse_evaluation(content: str, usage: Usage | None = None) -> Evaluation:
         if len(highlights) >= 6:
             break
 
-    added = _parse_localized_text(data.get("added_text", ""), "added_text", allow_empty=True)
-
     passed = score >= PASS_SCORE
     if passed:
         follow_up = LocalizedText("", "")
-        if not (missing.en or missing.ru):
-            # Nothing to add to a complete answer; do not show a redundant block.
-            added = LocalizedText("", "")
     elif not follow_up.en or not follow_up.ru:
         follow_up = LocalizedText(
             follow_up.en or text("en", "fallback_followup"),
@@ -216,7 +211,8 @@ def parse_evaluation(content: str, usage: Usage | None = None) -> Evaluation:
         missing_points=missing,
         follow_up_question=follow_up,
         highlights=tuple(highlights),
-        added_text=added,
+        # AI additions were removed from the output; ignore any legacy field.
+        added_text=LocalizedText("", ""),
         usage=usage or Usage(),
     )
 
