@@ -214,7 +214,7 @@ CSS = """
     color: var(--warn);
     font-size: 0.7rem;
     font-weight: 700;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
     margin-bottom: 0.28rem;
   }
@@ -329,13 +329,19 @@ CSS = """
     background: linear-gradient(90deg, #5f86ff, #9bb8ff);
   }
 
-  .st-key-lang_ru button, .st-key-lang_en button {
-    font-size: 0.74rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    padding: 0.15rem 0.75rem;
-    min-height: 2rem;
-    border-radius: 0.5rem;
+  .st-key-lang_toggle {
+    margin-bottom: -0.35rem;
+  }
+
+  /* Make the letters inside RU/EN non-targets: every click/tap lands on the
+     real button element, so the switch works on the whole button area. */
+  .st-key-lang_toggle button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .st-key-lang_toggle button * {
+    pointer-events: none !important;
   }
 
   @media (max-width: 640px) {
@@ -696,9 +702,11 @@ def main() -> None:
         st.session_state.reset_confirm = False
         _advance_question(None)
 
-    def _set_language(chosen: str) -> None:
-        if chosen not in SUPPORTED_LANGS:
+    def _on_language_change() -> None:
+        raw = str(st.session_state.get("lang_toggle") or "").strip().lower()
+        if raw not in SUPPORTED_LANGS:
             return
+        chosen = raw
         previous = normalize_lang(st.session_state.get("lang", DEFAULT_LANG))
         st.session_state.progress["lang"] = chosen
         st.session_state.lang = chosen
@@ -710,27 +718,18 @@ def main() -> None:
 
     # ---- render ----
 
-    # The language switch sits above the header on the right. Two plain buttons
-    # (instead of a segmented control) make the whole button area, including the
-    # letters RU/EN, a reliable click target on desktop and touch screens. Clicking
-    # reruns the script in place; the current question, typed answer, result and
-    # progress all stay in session state (language is saved with progress).
+    # The original segmented switch above the header on the right. CSS makes the
+    # text inside each segment click-through, so the real button receives clicks
+    # anywhere in the segment (including directly on the letters RU/EN).
     with st.container(horizontal=True, horizontal_alignment="right", gap="small"):
-        st.button(
-            "RU",
-            key="lang_ru",
-            type="primary" if lang == "ru" else "secondary",
-            width="content",
-            on_click=_set_language,
-            args=("ru",),
-        )
-        st.button(
-            "EN",
-            key="lang_en",
-            type="primary" if lang == "en" else "secondary",
-            width="content",
-            on_click=_set_language,
-            args=("en",),
+        st.segmented_control(
+            text(lang, "lang_label"),
+            options=["RU", "EN"],
+            default=lang.upper(),
+            required=True,
+            key="lang_toggle",
+            label_visibility="collapsed",
+            on_change=_on_language_change,
         )
 
     st.markdown(_header_html(lang), unsafe_allow_html=True)
