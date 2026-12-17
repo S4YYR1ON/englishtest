@@ -43,6 +43,7 @@ from exam_trainer.storage_bridge import progress_store
 ROOT = Path(__file__).resolve().parent
 QUESTIONS_PATH = ROOT / "data" / "questions.json"
 ENV_PATH = ROOT / ".env"
+BUILD = "2026-12-17"
 
 CSS = """
 <style>
@@ -322,7 +323,7 @@ CSS = """
 
   .stTextArea textarea:focus {
     border-color: rgba(125, 162, 255, 0.7);
-    box-shadow: 0 0 0 2px rgba(125, 162, 255, 0.15);
+    box-shadow: 0 0 0 2px rgba(125, 162, 255, 0.22);
   }
 
   .stProgress > div > div > div > div {
@@ -335,12 +336,14 @@ CSS = """
 
   /* Make the letters inside RU/EN non-targets: every click/tap lands on the
      real button element, so the switch works on the whole button area. */
-  .st-key-lang_toggle button {
+  .st-key-lang_toggle button,
+  [data-testid="stButtonGroup"] button {
     cursor: pointer;
     touch-action: manipulation;
   }
 
-  .st-key-lang_toggle button * {
+  .st-key-lang_toggle button *,
+  [data-testid="stButtonGroup"] button * {
     pointer-events: none !important;
   }
 
@@ -358,6 +361,51 @@ CSS = """
     }
   }
 </style>
+"""
+
+SHIELD_JS = """
+<script>
+(function () {
+  // Some browsers/extensions leave clickable nodes on top of the RU/EN letters
+  // even though the segment itself is a button. Catch any trusted click inside
+  // the language switch and drive the underlying Streamlit radio button directly.
+  if (window.__examTrainerLangClickFix) return;
+  window.__examTrainerLangClickFix = true;
+
+  function findRoot() {
+    return document.querySelector('.st-key-lang_toggle')
+      || document.querySelector('[data-testid="stButtonGroup"]');
+  }
+
+  function findSegment(root, x, y) {
+    var buttons = root.querySelectorAll('button[role="radio"]');
+    for (var i = 0; i < buttons.length; i++) {
+      var rect = buttons[i].getBoundingClientRect();
+      if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+        return buttons[i];
+      }
+    }
+    return null;
+  }
+
+  document.addEventListener('click', function (event) {
+    if (!event.isTrusted) return;
+    var root = findRoot();
+    if (!root) return;
+    var rootRect = root.getBoundingClientRect();
+    if (event.clientX < rootRect.left || event.clientX > rootRect.right ||
+        event.clientY < rootRect.top || event.clientY > rootRect.bottom) return;
+    var segment = findSegment(root, event.clientX, event.clientY);
+    if (!segment || event.target === segment) return;
+    // A child node or a foreign overlay intercepted the press: bypass it and
+    // click the real segment button (the next event is untrusted and not caught).
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    segment.click();
+  }, true);
+})();
+</script>
 """
 
 
@@ -720,7 +768,8 @@ def main() -> None:
 
     # The original segmented switch above the header on the right. CSS makes the
     # text inside each segment click-through, so the real button receives clicks
-    # anywhere in the segment (including directly on the letters RU/EN).
+    # anywhere in the segment (including directly on the letters RU/EN). The
+    # st.html shield below adds a JS fallback for foreign overlays/extensions.
     with st.container(horizontal=True, horizontal_alignment="right", gap="small"):
         st.segmented_control(
             text(lang, "lang_label"),
@@ -731,6 +780,9 @@ def main() -> None:
             label_visibility="collapsed",
             on_change=_on_language_change,
         )
+
+    # st.html is not iframed; the script only adds this idempotent click fallback.
+    st.html(SHIELD_JS, unsafe_allow_javascript=True)
 
     st.markdown(_header_html(lang), unsafe_allow_html=True)
     if not st.session_state.get("storage_available", True):
@@ -873,6 +925,7 @@ def main() -> None:
             f'<div class="usage-line">{html.escape(text(lang, "token_usage_line", calls=int(used.get("calls", 0)), input=int(used.get("input_tokens", 0)), output=int(used.get("output_tokens", 0))))}</div>',
             unsafe_allow_html=True,
         )
+        st.caption(f"build {BUILD}")
         st.divider()
         st.checkbox(text(lang, "reset_confirm"), key="reset_confirm")
         st.button(
